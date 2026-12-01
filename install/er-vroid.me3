@@ -1,5 +1,11 @@
-# me3 profile (https://me3.help). Double-click to launch Elden Ring with ER-VRoid,
-# or run: me3 launch --profile er-vroid.me3
+# me3 profile (https://me3.help): Elden Ring + Seamless Co-op + ER-VRoid.
+# Double-click, or run: me3 launch --profile er-vroid.me3
+#
+# me3 starts eldenring.exe directly, without Easy Anti-Cheat (the same thing ersc_launcher.exe does), and
+# loads Seamless Co-op first so the game runs in Seamless's instance: its own matchmaking and its own save
+# file extension (.co2 by default), never FromSoftware's official online. ER-VRoid refuses to activate if
+# Seamless Co-op is missing (settings.json: requireSeamlessCoop).
+# Install Seamless Co-op into this folder first with Install-SeamlessCoop.bat.
 profileVersion = "v1"
 
 [[supports]]
@@ -8,6 +14,10 @@ game = "eldenring"
 [[packages]]
 id = "er-vroid"
 path = "mod"
+
+# order matters: Seamless Co-op first
+[[natives]]
+path = "SeamlessCoop/ersc.dll"
 
 [[natives]]
 path = "mod/er_vroid.dll"

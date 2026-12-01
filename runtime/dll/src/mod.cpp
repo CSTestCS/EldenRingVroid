@@ -148,6 +148,30 @@ void Mod::start(const std::wstring& modDir) {
     log::open((impl_->modDir / L"er_vroid.log").wstring());
     log::info("ER-VRoid starting, mod folder %s", impl_->modDir.string().c_str());
 
+    // Safety: by default the mod only runs inside Seamless Co-op's instance of the game (launched
+    // without Easy Anti-Cheat, on Seamless's own network and save files). If ersc.dll never shows up,
+    // the game was started some other way, so stay completely inactive: no hooks, no memory writes.
+    Json early;
+    bool requireSeamless = true;
+    if (impl_->loadJson(impl_->modDir / "settings.json", early)) requireSeamless = early["requireSeamlessCoop"].b(true);
+    if (requireSeamless) {
+        const int waitSeconds = early["seamlessWaitSeconds"].i(60);  // loaders may inject ersc.dll after us
+        bool found = false;
+        for (int i = 0; i < waitSeconds * 10 && !found; ++i) {
+            found = GetModuleHandleW(L"ersc.dll") != nullptr;
+            if (!found) Sleep(100);
+        }
+        if (!found) {
+            log::error("Seamless Co-op (ersc.dll) is not loaded in this game process. ER-VRoid stays disabled. "
+                       "Launch with er-vroid.me3 (which loads Seamless Co-op first), or set requireSeamlessCoop "
+                       "to false in settings.json for offline-only use.");
+            return;
+        }
+        log::info("Seamless Co-op detected; running inside its instance");
+    } else {
+        log::warn("requireSeamlessCoop is false: make sure the game was started without Easy Anti-Cheat and offline");
+    }
+
     Json offsets;
     if (!impl_->loadJson(impl_->modDir / "data" / "offsets.json", offsets)) return;
     impl_->game.reset(createEldenRingBridge());

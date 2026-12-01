@@ -1,7 +1,12 @@
 # For Mod Engine 2 users: merge into config_eldenring.toml (paths relative to the Mod Engine 2 folder,
-# assuming the ER-VRoid folder was copied next to it as "er-vroid").
+# assuming the ER-VRoid folder was copied next to it as "er-vroid" and Seamless Co-op was installed into it
+# with Install-SeamlessCoop.bat). Launch with Mod Engine 2's launcher, not ersc_launcher.exe and not Steam:
+# Mod Engine 2 starts the game without Easy Anti-Cheat, Seamless Co-op keeps you off official online.
 [modengine]
-external_dlls = ["er-vroid/mod/er_vroid.dll"]
+external_dlls = [
+    "er-vroid/SeamlessCoop/ersc.dll",   # first: Seamless Co-op
+    "er-vroid/mod/er_vroid.dll",
+]
 
 [extension.mod_loader]
 enabled = true

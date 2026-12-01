@@ -3,7 +3,8 @@
 
 ER-VRoid/
   Install-Avatar.bat        drag an exported avatar zip onto it
-  er-vroid.me3              launch profile for me3
+  Install-SeamlessCoop.bat  drag the Seamless Co-op zip onto it (installs SeamlessCoop/ here)
+  er-vroid.me3              launch profile for me3 (Seamless Co-op + ER-VRoid)
   Configurator/             open index.html in a browser (works offline)
   mod/                      er_vroid.dll, settings.json, data/, avatars/, parts/
   tools/                    build_avatar.exe, FlverBuilder.exe, texconv.exe
@@ -44,9 +45,11 @@ def main():
     shutil.copy(first("build/flverbuilder/FlverBuilder.exe"), out / "tools")
     shutil.copy(first("build/texconv.exe"), out / "tools")
     shutil.copytree(REPO / "configurator" / "dist", out / "Configurator")
-    for f in ("Install-Avatar.ps1", "modengine2_config_snippet.toml"):
+    for f in ("Install-Avatar.ps1", "Install-SeamlessCoop.ps1", "modengine2_config_snippet.toml"):
         shutil.copy(REPO / "install" / f, out / "install")
     shutil.copy(REPO / "install" / "Install-Avatar.bat", out)
+    shutil.copy(REPO / "install" / "Install-SeamlessCoop.bat", out)
+    # Seamless Co-op itself is not redistributed: users install their own download with Install-SeamlessCoop.bat
     shutil.copy(REPO / "install" / "er-vroid.me3", out)
     shutil.copytree(REPO / "docs", out / "docs")
     shutil.copy(REPO / "README.md", out)

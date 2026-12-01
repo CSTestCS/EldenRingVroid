@@ -30,16 +30,40 @@ in the running game. It is isolated in data files, so no rebuild is needed once 
 
 ## Installing (release build)
 
+ER-VRoid runs inside **Seamless Co-op's** instance of the game. That instance is started without
+Easy Anti-Cheat, uses Seamless's own matchmaking instead of FromSoftware's servers, and saves to its own
+file (`.co2` by default, separate from your vanilla `.sl2`). By default the DLL refuses to activate
+unless Seamless Co-op is loaded (see [Seamless Co-op](#seamless-co-op)).
+
 1. Download the `ER-VRoid` release folder (built by CI, see `.github/workflows/build.yml`) and put it
    anywhere.
-2. Unpack the game once with UXM Selective Unpacker. The builder needs one vanilla part as a material
+2. Download Seamless Co-op from Nexus Mods and drag its zip onto `Install-SeamlessCoop.bat`. This copies
+   `SeamlessCoop/` into the ER-VRoid folder and keeps your `ersc_settings.ini` on reinstall. Set
+   `cooppassword` in `SeamlessCoop/ersc_settings.ini`.
+3. Unpack the game once with UXM Selective Unpacker. The builder needs one vanilla part as a material
    template.
-3. Open `Configurator/index.html`, drop your `.vrm` on it, configure, and press **Export mod package**.
-4. Drag the exported `*.ervroid.zip` onto `Install-Avatar.bat`.
-5. Launch with `er-vroid.me3` (me3), or add `install/modengine2_config_snippet.toml` to Mod Engine 2.
-   **F9** toggles the avatar.
+4. Open `Configurator/index.html`, drop your `.vrm` on it, configure, and press **Export mod package**.
+5. Drag the exported `*.ervroid.zip` onto `Install-Avatar.bat`.
+6. Launch with `er-vroid.me3` (needs [me3](https://me3.help)). It loads Seamless Co-op, then ER-VRoid.
+   Don't launch through Steam or `ersc_launcher.exe`: neither loads ER-VRoid. Mod Engine 2 users can use
+   `install/modengine2_config_snippet.toml` instead. **F9** toggles the avatar.
 
-Online play: like any DLL mod, use offline mode / Seamless Co-op settings appropriate for mods.
+## Seamless Co-op
+
+* **Why not `ersc_launcher.exe`?** It only starts `eldenring.exe` without anti-cheat and injects
+  `SeamlessCoop/ersc.dll`. It can't load other DLLs or serve the avatar's model file. me3 (or Mod
+  Engine 2) does what the launcher does, starting the game directly without Easy Anti-Cheat, and also
+  loads ER-VRoid and its files. Seamless Co-op is loaded first, so the game is the same Seamless instance.
+* **Guard.** At start-up `er_vroid.dll` waits up to `seamlessWaitSeconds` for `ersc.dll` to appear in the
+  game process. If it doesn't, ER-VRoid installs no hooks and writes no memory, and says why in
+  `mod/er_vroid.log`. `requireSeamlessCoop: false` in `mod/settings.json` turns this off for purely
+  offline play. Only do that if you launch without Easy Anti-Cheat and stay offline.
+* **Ban risk.** Bans come from Easy Anti-Cheat and FromSoftware's servers. This setup runs neither, which
+  is the same footing as Seamless Co-op on its own. Nothing can promise zero risk. Never start the modded
+  game through Steam's normal launch with anti-cheat, and don't copy `.co2` saves back to `.sl2`.
+* **What friends see.** The avatar replaces your character only in your own game. Other Seamless players
+  see your normal Tarnished unless they also run ER-VRoid with your avatar installed. Syncing avatars over
+  Seamless isn't implemented.
 
 ## Configurator
 
@@ -100,5 +124,5 @@ runtime/core/     portable C++: retarget, IK, spring bones, appearance  (+ tests
 runtime/dll/      Windows DLL: game bridge (offsets.json-driven), frame hook, mod loop
 runtime/data/     bone map, game space, material families, eye rules, offsets
 tools/            build_avatar.py, FlverBuilder (C#), palette generator, test VRM generator
-install/          me3 profile, Mod Engine 2 snippet, installer script
+install/          me3 profile (Seamless Co-op + ER-VRoid), Mod Engine 2 snippet, installer scripts
 ```

@@ -1,5 +1,7 @@
 {
-  "_note": "ER-VRoid settings. 'avatar' is a folder name under mod/avatars/. toggleKey is a Windows virtual-key code (120 = F9).",
+  "_note": "ER-VRoid settings. 'avatar' is a folder name under mod/avatars/. toggleKey is a Windows virtual-key code (120 = F9). requireSeamlessCoop: the mod stays inactive unless Seamless Co-op (ersc.dll) is loaded in the game; only turn it off for offline play launched without Easy Anti-Cheat.",
+  "requireSeamlessCoop": true,
+  "seamlessWaitSeconds": 60,
   "avatar": "",
   "enabled": true,
   "toggleKey": 120
