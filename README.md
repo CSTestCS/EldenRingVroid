@@ -24,7 +24,7 @@ Play Elden Ring as your own VRoid/VRM avatar.
 | Avatar builder: VRM 0.x/1.0 → rig, meshes, textures (`tools/build_avatar.py`) | Working on the test avatar. |
 | Game model writer: FLVER + TPF from a vanilla template (`tools/FlverBuilder`) | Compiles against SoulsFormatsNEXT; round-trip self-test passes. Not yet run on real game files. |
 | Launcher `ER-VRoid.exe` (`runtime/launcher`) | Builds. End-to-end test on Windows CI with a stand-in game and Seamless DLL. |
-| Mod DLL (`runtime/dll`) | Builds (MinGW/MSVC). **Not yet functional in game**: needs game-version memory locations (frame hook, pose, avatar model instance) filled into `runtime/data/offsets.json`. See [docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md). |
+| Mod DLL (`runtime/dll`) | Builds. Player, skeleton, pose, equipment, effects, event flags, frame hook and loose-file loading are filled in from public research (fromsoftware-rs, ERSkeletonMan, Mod Engine 2); the scanners are unit-tested, but nothing is verified in game yet. **Still open:** writing the avatar's bone matrices / mesh state and hiding vanilla parts. See [docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md). |
 
 Everything that could be verified without the game has been. The remaining work is reverse engineering
 in the running game. It is isolated in data files, so no rebuild is needed once the values are known.
@@ -55,10 +55,9 @@ what it did to `launcher.log`. If the game isn't found automatically, set `"game
 `mod/settings.json`. me3 (`er-vroid.me3`) and Mod Engine 2 (`install/modengine2_config_snippet.toml`)
 still work as alternatives.
 
-**Known gap with ER-VRoid.exe:** me3 and Mod Engine 2 also make the game load files from `mod/`
-instead of its archives. The launcher doesn't do that yet, so the avatar's model file isn't picked up.
-Adding it to `er_vroid.dll` needs one more game hook (see
-[docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md#7-loading-the-avatar-model-without-me3--mod-engine-2)).
+`ER-VRoid.exe` also covers what me3/Mod Engine 2 did for the avatar's model file: `er_vroid.dll` makes
+the game load files from `mod/` itself, using Mod Engine 2's published method. It switches this off
+when me3 or Mod Engine 2 is present.
 
 ## Seamless Co-op
 

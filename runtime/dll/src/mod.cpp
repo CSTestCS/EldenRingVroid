@@ -6,6 +6,7 @@
 #include <set>
 
 #include "ervroid/avatar.hpp"
+#include "file_override.hpp"
 #include "game_bridge.hpp"
 #include "log.hpp"
 
@@ -176,6 +177,17 @@ void Mod::start(const std::wstring& modDir) {
     if (!impl_->loadJson(impl_->modDir / "data" / "offsets.json", offsets)) return;
     impl_->game.reset(createEldenRingBridge());
     impl_->game->init(offsets);
+
+    // Loose files (the avatar model under mod/parts). me3 and Mod Engine 2 already do this; only take
+    // over when neither is present ("serveModFiles": "auto" | true | false).
+    {
+        const Json& sm = early["serveModFiles"];
+        bool loaderPresent = GetModuleHandleW(L"modengine2.dll") || GetModuleHandleW(L"me3_mod_host.dll");
+        bool serve = sm.isBool() ? sm.b() : !loaderPresent;
+        if (serve && installFileOverride(offsets, impl_->modDir.wstring())) log::info("loose file loading active");
+        else if (serve) log::warn("loose file loading unavailable: the avatar model will only load through me3 / Mod Engine 2");
+        else log::info("loose files handled by %s", loaderPresent ? "the mod loader" : "nobody (serveModFiles=false)");
+    }
     impl_->ready = impl_->loadAvatar();
 
     if (!impl_->game->has(Capability::FrameHook)) {

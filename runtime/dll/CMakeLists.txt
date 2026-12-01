@@ -18,6 +18,8 @@ add_library(ervroid SHARED
   src/memory.cpp
   src/er_bridge.cpp
   src/mod.cpp
+  src/file_override.cpp
+  src/scan/scan.cpp
 )
 target_link_libraries(ervroid PRIVATE ervroid_core minhook_static psapi)
 target_compile_definitions(ervroid PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)

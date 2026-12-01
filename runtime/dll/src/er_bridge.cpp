@@ -1,11 +1,11 @@
 // Elden Ring implementation of GameBridge, configured by data/offsets.json.
 //
-// What is known and what is not (see docs/REVERSE_ENGINEERING.md):
-//  * Havok container layouts (hkArray, hkaSkeleton, hkQsTransform) follow the public Havok x64 ABI and
-//    are encoded in offsets.json under "havok".
-//  * Pointer paths from the game's singletons to the player's skeleton, pose, equipment and the
-//    model/draw structures are game-patch specific. They ship as null and must be filled in for the
-//    game version; until then the matching capability is reported as unavailable.
+// Sources for the values in offsets.json are listed there and in docs/REVERSE_ENGINEERING.md:
+//  * singletons (WorldChrMan, CSEventFlagMan) are found by name through the game's own registration
+//    code (port of the from-singleton crate), so they survive patches;
+//  * the frame hook is a vtable slot found through MSVC RTTI (technique from ERSkeletonMan);
+//  * struct offsets come from vswarte/fromsoftware-rs (exe 2.7.2.0 / patch 1.17.2) and ERSkeletonMan.
+// Anything still null in offsets.json is reported as NOT CONFIGURED and skipped.
 #include <windows.h>
 
 #include <MinHook.h>
@@ -16,6 +16,7 @@
 #include "game_bridge.hpp"
 #include "log.hpp"
 #include "memory.hpp"
+#include "scan/scan.hpp"
 
 namespace ervroid {
 
@@ -28,7 +29,7 @@ const char* capabilityName(Capability c) {
 namespace {
 
 struct PointerPath {
-    uintptr_t base = 0;            // resolved global or 0 when chained from a character
+    std::string global;            // name of the global the chain starts at (empty: from the character)
     std::vector<int64_t> offsets;  // see mem::chase
     bool fromCharacter = false;
     bool valid = false;
@@ -51,21 +52,42 @@ int64_t readOffset(const Json& j, int64_t def) {
 
 struct HkArray { uintptr_t data; int32_t size; int32_t capacityAndFlags; };
 
+// Section table of the mapped exe, for the portable scanners.
+scan::Image imageOf(const mem::Module& m) {
+    scan::Image img;
+    img.base = reinterpret_cast<const uint8_t*>(m.base);
+    auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(m.base);
+    auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(m.base + dos->e_lfanew);
+    const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
+        char name[9] = {};
+        std::memcpy(name, sec[i].Name, 8);
+        img.sections.push_back({name, sec[i].VirtualAddress, sec[i].Misc.VirtualSize});
+    }
+    return img;
+}
+
 class EldenRingBridge final : public GameBridge {
 public:
     void init(const Json& cfg) override {
         module_ = mem::mainModule();
         log::info("eldenring.exe base=%p size=0x%zx", reinterpret_cast<void*>(module_.base), module_.size);
 
-        // global singletons located by signature
+        image_ = imageOf(module_);
+        // Game managers: found by name from the game's singleton registration code. Names of "derived"
+        // singletons are plain strings (known now); FD4 ones need a game function, so they are resolved
+        // lazily on the main thread once the game is running (see resolveFd4Names).
+        for (const auto& ref : scan::findSingletons(image_)) {
+            if (ref.kind == scan::SingletonRef::Kind::Derived)
+                singletons_[reinterpret_cast<const char*>(image_.base + ref.nameRva)] = module_.base + ref.staticRva;
+            else
+                fd4Refs_.push_back(ref);
+        }
+        log::info("singleton registrations: %zu named, %zu pending (FD4)", singletons_.size(), fd4Refs_.size());
         for (const auto& [name, g] : cfg["globals"].members()) {
-            std::string pattern = g["pattern"].str();
-            if (pattern.empty()) continue;
-            uintptr_t hit = mem::scan(module_, pattern);
-            if (!hit) { log::warn("global %s: pattern not found (game updated?)", name.c_str()); continue; }
-            uintptr_t addr = g.has("rip") ? mem::ripRelative(hit, g["rip"][0].i(3), g["rip"][1].i(7)) : hit;
-            globals_[name] = addr;
-            log::info("global %s = %p", name.c_str(), reinterpret_cast<void*>(addr));
+            globalCfg_[name] = {g["singleton"].str(name), g["pattern"].str(), g["rip"][0].i(3), g["rip"][1].i(7)};
+            if (uintptr_t a = globalAddr(name)) log::info("global %s = %p", name.c_str(), reinterpret_cast<void*>(a));
+            else log::info("global %s: not resolved yet", name.c_str());
         }
         auto path = [&](const char* key) {
             PointerPath p;
@@ -74,9 +96,8 @@ public:
             std::string from = j["from"].str("character");
             p.fromCharacter = from == "character";
             if (!p.fromCharacter) {
-                auto it = globals_.find(from);
-                if (it == globals_.end()) return p;
-                p.base = it->second;
+                if (!globalCfg_.count(from)) return p;
+                p.global = from;
             }
             p.offsets = readOffsets(j["offsets"]);
             p.valid = !p.offsets.empty();
@@ -86,6 +107,7 @@ public:
         skeleton_ = path("skeleton");
         pose_ = path("pose");
         poseIsModelSpace_ = cfg["paths"]["pose"]["space"].str("model") == "model";
+        poseDataOffsetField_ = readOffset(cfg["paths"]["pose"]["dataOffsetField"], -1);
         position_ = path("position");
         rotation_ = path("rotation");
         equipment_ = path("equipment");
@@ -94,9 +116,9 @@ public:
         partsDrawFlags_ = path("vanillaPartsDrawFlags");
 
         const Json& hk = cfg["havok"];
-        hkParentIndices_ = readOffset(hk["skeletonParentIndices"], 0x18);
-        hkBones_ = readOffset(hk["skeletonBones"], 0x28);
-        hkReferencePose_ = readOffset(hk["skeletonReferencePose"], 0x38);
+        hkParentIndices_ = readOffset(hk["skeletonParentIndices"], 0x20);
+        hkBones_ = readOffset(hk["skeletonBones"], 0x30);
+        hkReferencePose_ = readOffset(hk["skeletonReferencePose"], 0x40);
         hkBoneStride_ = readOffset(hk["boneStride"], 0x10);
         const Json& sp = cfg["spEffectNode"];
         spId_ = readOffset(sp["id"], -1);
@@ -111,27 +133,29 @@ public:
         meshEmissive_ = readOffset(am["meshEmissive"], -1);
         partsHiddenValue_ = am["vanillaHiddenValue"].i(0);
 
-        if (auto f = cfg["functions"]["getEventFlag"]; f["pattern"].isString()) {
-            uintptr_t hit = mem::scan(module_, f["pattern"].str());
-            getEventFlag_ = reinterpret_cast<GetEventFlagFn>(hit ? hit + f["adjust"].i(0) : 0);
-        }
         for (const auto& [cond, flag] : cfg["conditionFlags"].members())
             if (flag.isNumber()) conditionFlags_.emplace_back(cond, static_cast<uint32_t>(flag.num()));
-        if (auto f = cfg["functions"]["frameHook"]; f["pattern"].isString()) {
+        if (auto f = cfg["functions"]["frameHook"]; f["vtable"].isString()) {
+            // a virtual function found through RTTI: patch the vtable slot (no code patching)
+            uint32_t vt = scan::findVtable(image_, f["vtable"].str());
+            if (vt) frameHookSlot_ = reinterpret_cast<void**>(module_.base + vt) + f["index"].i(0);
+            else log::warn("frame hook: RTTI type %s not found", f["vtable"].str().c_str());
+        } else if (f["pattern"].isString()) {
             uintptr_t hit = mem::scan(module_, f["pattern"].str());
             frameHookTarget_ = hit ? hit + f["adjust"].i(0) : 0;
         }
+        s_minInterval = cfg["functions"]["frameHook"]["minIntervalMs"].f(2.0f) / 1000.0f;
 
-        caps_[int(Capability::Player)] = player_.valid;
+        caps_[int(Capability::Player)] = player_.valid && (player_.global.empty() || globalCfg_.count(player_.global));
         caps_[int(Capability::Skeleton)] = skeleton_.valid;
         caps_[int(Capability::Pose)] = pose_.valid;
         caps_[int(Capability::WorldTransform)] = position_.valid && rotation_.valid;
         caps_[int(Capability::Equipment)] = equipment_.valid;
         caps_[int(Capability::SpEffects)] = spEffects_.valid && spId_ >= 0 && spNext_ >= 0;
-        caps_[int(Capability::EventFlags)] = getEventFlag_ && globals_.count("CSEventFlagMan");
+        caps_[int(Capability::EventFlags)] = globalCfg_.count("CSEventFlagMan") && !conditionFlags_.empty();
         caps_[int(Capability::AvatarModel)] = avatarModel_.valid && boneMatrices_ >= 0 && meshArray_ >= 0 && meshStride_ > 0 && meshVisible_ >= 0;
         caps_[int(Capability::HideVanilla)] = partsDrawFlags_.valid;
-        caps_[int(Capability::FrameHook)] = frameHookTarget_ != 0;
+        caps_[int(Capability::FrameHook)] = frameHookTarget_ != 0 || frameHookSlot_ != nullptr;
         for (int i = 0; i < int(Capability::Count); ++i)
             log::info("capability %-15s %s", capabilityName(Capability(i)), caps_[i] ? "available" : "NOT CONFIGURED");
     }
@@ -176,6 +200,11 @@ public:
     bool readPose(uintptr_t chr, const Skeleton& skel, std::vector<Transform>& modelSpace) override {
         uintptr_t arr = deref(resolve(pose_, chr));
         if (!arr) return false;
+        if (poseDataOffsetField_ >= 0) {  // hkb pose buffer: transforms start at buffer + *(int*)(buffer + field)
+            auto off = mem::read<int32_t>(arr + poseDataOffsetField_);
+            if (!off || *off <= 0 || *off > 0x100000) return false;
+            arr += *off;
+        }
         std::vector<Transform> raw(skel.size());
         for (size_t i = 0; i < skel.size(); ++i)
             if (!readQs(arr + i * 48, raw[i])) return false;
@@ -212,10 +241,14 @@ public:
     bool conditions(std::set<std::string>& out) override {
         out.clear();
         if (!has(Capability::EventFlags)) return false;
-        auto man = mem::read<uintptr_t>(globals_["CSEventFlagMan"]);
-        if (!man || !*man) return false;
-        for (const auto& [cond, flag] : conditionFlags_)
-            if (getEventFlag_(*man, flag)) out.insert(cond);
+        uintptr_t slot = globalAddr("CSEventFlagMan");
+        auto man = mem::read<uintptr_t>(slot);
+        if (!slot || !man || !*man) return false;
+        scan::MemRead rd = [](uint64_t a, void* o, size_t n) { return mem::readRaw(static_cast<uintptr_t>(a), o, n); };
+        for (const auto& [cond, flag] : conditionFlags_) {
+            bool v = false;
+            if (scan::readEventFlag(rd, *man, flag, v) && v) out.insert(cond);
+        }
         return true;
     }
 
@@ -259,8 +292,19 @@ public:
     }
 
     bool installFrameHook(void (*callback)(float)) override {
-        if (!frameHookTarget_) return false;
         s_callback = callback;
+        s_bridge = this;
+        QueryPerformanceFrequency(&s_freq);
+        QueryPerformanceCounter(&s_last);
+        if (frameHookSlot_) {
+            DWORD old;
+            if (!VirtualProtect(frameHookSlot_, sizeof(void*), PAGE_READWRITE, &old)) return false;
+            s_original = reinterpret_cast<FrameFn>(*frameHookSlot_);
+            *frameHookSlot_ = reinterpret_cast<void*>(&frameDetour);
+            VirtualProtect(frameHookSlot_, sizeof(void*), old, &old);
+            return s_original != nullptr;
+        }
+        if (!frameHookTarget_) return false;
         if (MH_Initialize() != MH_OK && MH_Initialize() != MH_ERROR_ALREADY_INITIALIZED) return false;
         if (MH_CreateHook(reinterpret_cast<void*>(frameHookTarget_), reinterpret_cast<void*>(&frameDetour),
                           reinterpret_cast<void**>(&s_original)) != MH_OK)
@@ -271,7 +315,6 @@ public:
     }
 
 private:
-    using GetEventFlagFn = bool (*)(uintptr_t man, uint32_t flag);
     using FrameFn = uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t);
 
     // Forwards six argument slots so the detour works for any target taking <= 6 integer arguments.
@@ -280,12 +323,50 @@ private:
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         float dt = static_cast<float>(now.QuadPart - s_last.QuadPart) / static_cast<float>(s_freq.QuadPart);
+        // the hooked havok function can run several times per frame; update once per frame
+        if (dt < s_minInterval) return r;
         s_last = now;
+        if (s_bridge) s_bridge->onMainThread();
         if (s_callback) s_callback(dt);
         return r;
     }
 
-    uintptr_t resolve(const PointerPath& p, uintptr_t chr) const {
+    struct GlobalCfg { std::string singleton, pattern; int ripDisp = 3, ripLen = 7; };
+
+    // Address of the static pointer variable of a global manager, or 0.
+    uintptr_t globalAddr(const std::string& name) {
+        auto c = globalCfg_.find(name);
+        if (c == globalCfg_.end()) return 0;
+        auto s = singletons_.find(c->second.singleton);
+        if (s != singletons_.end()) return s->second;
+        if (!c->second.pattern.empty()) {
+            auto& cached = patternCache_[name];
+            if (!cached) {
+                uintptr_t hit = mem::scan(module_, c->second.pattern);
+                cached = hit ? mem::ripRelative(hit, c->second.ripDisp, c->second.ripLen) : 0;
+            }
+            return cached;
+        }
+        return 0;
+    }
+
+    // Called from the frame hook: the game is initialised, so FD4 reflection names can be read.
+    void onMainThread() {
+        if (fd4Resolved_) return;
+        fd4Resolved_ = true;
+        size_t named = 0;
+        for (const auto& ref : fd4Refs_) {
+            using GetName = const char* (*)(const void*);
+            auto fn = reinterpret_cast<GetName>(module_.base + ref.getNameRva);
+            const char* n = fn(reinterpret_cast<const void*>(module_.base + ref.reflectionRva));
+            if (n && *n) { singletons_.emplace(n, module_.base + ref.staticRva); ++named; }
+        }
+        log::info("resolved %zu FD4 singleton names", named);
+        for (const auto& [name, c] : globalCfg_)
+            log::info("global %s = %p", name.c_str(), reinterpret_cast<void*>(globalAddr(name)));
+    }
+
+    uintptr_t resolve(const PointerPath& p, uintptr_t chr) {
         if (!p.valid) return 0;
         if (p.fromCharacter) {
             if (!chr) return 0;
@@ -299,7 +380,7 @@ private:
             }
             return cur;
         }
-        return mem::chase(p.base, p.offsets);
+        return mem::chase(globalAddr(p.global), p.offsets);
     }
     static uintptr_t deref(uintptr_t addr) {
         auto v = mem::read<uintptr_t>(addr);
@@ -316,15 +397,21 @@ private:
     }
 
     mem::Module module_;
-    std::map<std::string, uintptr_t> globals_;
     PointerPath player_, skeleton_, pose_, position_, rotation_, equipment_, spEffects_, avatarModel_, partsDrawFlags_;
     bool poseIsModelSpace_ = true;
-    int64_t hkParentIndices_ = 0x18, hkBones_ = 0x28, hkReferencePose_ = 0x38, hkBoneStride_ = 0x10;
+    int64_t poseDataOffsetField_ = -1;
+    scan::Image image_;
+    std::map<std::string, uintptr_t> singletons_;
+    std::vector<scan::SingletonRef> fd4Refs_;
+    bool fd4Resolved_ = false;
+    std::map<std::string, GlobalCfg> globalCfg_;
+    std::map<std::string, uintptr_t> patternCache_;
+    void** frameHookSlot_ = nullptr;
+    int64_t hkParentIndices_ = 0x20, hkBones_ = 0x30, hkReferencePose_ = 0x40, hkBoneStride_ = 0x10;
     int64_t spId_ = -1, spNext_ = -1;
     int64_t boneMatrices_ = -1, boneMatrixStride_ = 64, meshArray_ = -1, meshStride_ = -1, meshVisible_ = -1;
     int64_t meshDiffuse_ = -1, meshEmissive_ = -1;
     int partsHiddenValue_ = 0;
-    GetEventFlagFn getEventFlag_ = nullptr;
     std::vector<std::pair<std::string, uint32_t>> conditionFlags_;
     uintptr_t frameHookTarget_ = 0;
     std::array<bool, int(Capability::Count)> caps_{};
@@ -332,6 +419,8 @@ private:
     static inline FrameFn s_original = nullptr;
     static inline void (*s_callback)(float) = nullptr;
     static inline LARGE_INTEGER s_freq{}, s_last{};
+    static inline float s_minInterval = 0.002f;
+    static inline EldenRingBridge* s_bridge = nullptr;
 };
 
 }  // namespace

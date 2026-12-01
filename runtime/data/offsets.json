@@ -1,33 +1,33 @@
 {
-  "_note": "Game-version specific locations used by runtime/dll/src/er_bridge.cpp. Anything null is reported as NOT CONFIGURED in er_vroid.log and the dependent feature is skipped. How to find each value: docs/REVERSE_ENGINEERING.md. Offsets may be numbers or hex strings.",
-  "gameVersion": null,
+  "_note": "Game-version specific locations used by runtime/dll/src/er_bridge.cpp. Anything null is reported as NOT CONFIGURED in er_vroid.log and its feature is skipped. Offsets may be numbers or hex strings. Sources: [fsrs] github.com/vswarte/fromsoftware-rs (crates/eldenring, generated for eldenring.exe 2.7.2.0 = patch 1.17.2, commit of 2026-10-24); [skm] github.com/Dasaav-dsv/ERSkeletonMan (2024, cross-checked against fsrs where both cover a field); [me2] github.com/soulsmods/ModEngine2 (2024). Fields marked 'unverified in game' have not been checked against a running game yet - see docs/REVERSE_ENGINEERING.md.",
+  "gameVersion": "eldenring.exe 2.7.2.0 (patch 1.17.2)",
 
   "globals": {
-    "WorldChrMan":    { "pattern": "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0F 48 39 88", "rip": [3, 7], "_status": "community signature (CE tables); verify for your version" },
-    "CSEventFlagMan": { "pattern": null, "rip": [3, 7] }
+    "WorldChrMan":    { "singleton": "WorldChrMan", "pattern": "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0F 48 39 88", "rip": [3, 7], "_source": "found by name via the game's singleton registration ([fsrs] from-singleton port); pattern is a community fallback" },
+    "CSEventFlagMan": { "singleton": "CSEventFlagMan", "_source": "[fsrs] cs/event_flag.rs #[singleton(\"CSEventFlagMan\")]" }
   },
 
   "paths": {
-    "player":                { "from": "WorldChrMan", "offsets": null, "_what": "address of the PlayerIns* field (chain ends on the field, the bridge dereferences it)" },
-    "skeleton":              { "from": "character",   "offsets": null, "_what": "field holding the player's hkaSkeleton*" },
-    "pose":                  { "from": "character",   "offsets": null, "space": "model", "_what": "field holding the hkQsTransform* array of the animated pose (after animation + engine IK), model or local space" },
-    "position":              { "from": "character",   "offsets": null, "_what": "float4 world position (physics module)" },
-    "rotation":              { "from": "character",   "offsets": null, "_what": "float4 world orientation quaternion (physics module)" },
-    "equipment":             { "from": "character",   "offsets": null, "_what": "4 consecutive int32 EquipParamProtector ids: head, chest, arms, legs" },
-    "spEffectList":          { "from": "character",   "offsets": null, "_what": "field holding the first node of the active SpEffect list" },
-    "avatarModel":           { "from": "character",   "offsets": null, "_what": "field holding the model instance of the avatar FLVER (see docs: how the avatar model is loaded)" },
-    "vanillaPartsDrawFlags": { "from": "character",   "offsets": null, "_what": "6 bytes controlling face/head/body/arms/legs/hair part drawing" }
+    "player":                { "from": "WorldChrMan", "offsets": [0, "0x1E508"], "_source": "[fsrs] WorldChrMan.main_player (follows unk_block_id_1/2, before unk1e520)" },
+    "skeleton":              { "from": "character", "offsets": ["0x190", "0x28", "0x10", "0x30", "0x90", "0x28"], "_source": "[skm] HkSkeleton: ChrIns+0x190 modules ([fsrs] ChrIns.modules), +0x28 behavior ([fsrs] module container), +0x10, +0x30 = hkbCharacter, +0x90, +0x28 = hkaSkeleton*" },
+    "pose":                  { "from": "character", "offsets": ["0x190", "0x28", "0x10", "0x30", "0x38", "0x0"], "space": "local", "dataOffsetField": "0x54", "_source": "[skm] HkSkeleton bone data: **(hkbCharacter+0x38), transforms at buffer + *(int*)(buffer+0x54), parent-relative hkQsTransforms" },
+    "position":              { "from": "character", "offsets": ["0x190", "0x68", "0x70"], "_source": "[fsrs] CSChrPhysicsModule.position (modules+0x68 = physics); same in [skm]" },
+    "rotation":              { "from": "character", "offsets": ["0x190", "0x68", "0x50"], "_source": "[fsrs] CSChrPhysicsModule.orientation; same in [skm]" },
+    "equipment":             { "from": "character", "offsets": ["0x638", "0xAC"], "_source": "[fsrs] PlayerIns.chr_asm (0x638) -> ChrAsm.equipment_param_ids (0x7C) + ChrAsmSlot::ProtectorHead (12) * 4; head, chest, hands, legs are consecutive" },
+    "spEffectList":          { "from": "character", "offsets": ["0x178", "0x8"], "_source": "[fsrs] ChrIns.special_effect (0x178) -> SpecialEffect.head (0x8)" },
+    "avatarModel":           { "from": "character", "offsets": null, "_what": "model instance of the avatar FLVER. Lead: [fsrs] ChrIns.chr_model_ins (0x50) -> CSModelIns.model_item -> CSFD4ModelItem (mtx43_array_entity at 0x640, CSFD4LocationGxModelMatricesAndAabbExporter at 0x658); armor parts are separate instances under PlayerIns+0x648 (chr_asm_model_ins)" },
+    "vanillaPartsDrawFlags": { "from": "character", "offsets": null, "_what": "6 bytes controlling face/head/body/arms/legs/hair part drawing" }
   },
 
   "havok": {
-    "_status": "public Havok x64 layout: hkReferencedObject(0x10) + name(0x8) + hkArray<int16> parents + hkArray<hkaBone> bones + hkArray<hkQsTransform> referencePose",
-    "skeletonParentIndices": "0x18",
-    "skeletonBones": "0x28",
-    "skeletonReferencePose": "0x38",
+    "_source": "[skm] HkaSkeleton struct: name 0x18, parent indices hkArray 0x20, bones hkArray 0x30 (hkaBone = {char* name, flags}, 16 bytes), reference pose hkArray 0x40",
+    "skeletonParentIndices": "0x20",
+    "skeletonBones": "0x30",
+    "skeletonReferencePose": "0x40",
     "boneStride": "0x10"
   },
 
-  "spEffectNode": { "id": null, "next": null },
+  "spEffectNode": { "id": "0x8", "next": "0x30", "_source": "[fsrs] SpecialEffectEntry: param_id 0x8, accumulator_info 0x10 (0x20 bytes), next 0x30" },
 
   "avatarModelLayout": {
     "boneMatrices": null,
@@ -41,12 +41,14 @@
   },
 
   "functions": {
-    "frameHook":    { "pattern": null, "adjust": 0, "_what": "a function called once per frame after the player's animation/IK update and before the skinning upload" },
-    "getEventFlag": { "pattern": null, "adjust": 0, "_what": "bool CSEventFlagMan::GetEventFlag(CSEventFlagMan*, uint32 flag)" }
+    "frameHook": { "vtable": ".?AVNoUpdateInterface@CS@@", "index": 10, "minIntervalMs": 2, "_source": "[skm] SkeletonMan hooks CS::NoUpdateInterface vtable slot 10 'for its good execution timing' to apply bone changes; found through RTTI, so patch independent" },
+    "virtualToArchivePath": { "pattern": "e8 ?? ?? ?? ?? 48 83 7b 20 08 48 8d 4b 08 72 03 48 8b 09 4c 8b 4b 18 41 b8 05 00 00 00 4d 3b c8", "callAt": 0, "_source": "[me2] mod_loader_extension.cpp virtual_to_archive_path_er_aob (2024; unverified on 1.17.2)" }
   },
 
+  "dlString": { "buffer": "0x8", "length": "0x18", "capacity": "0x20", "inlineCapacity": 8, "_source": "read off the virtualToArchivePath pattern: cmp [rbx+0x20],8 / lea rcx,[rbx+8] / mov r9,[rbx+0x18]" },
+
   "conditionFlags": {
-    "_note": "condition name (used by eye_effects.json) -> event flag id",
+    "_note": "condition name (used by eye_effects.json) -> event flag id. Not researched yet: find the flags in the game's EMEVD scripts (e.g. with DarkScript3) and put the numbers here.",
     "frenzied_flame": null,
     "dragon_communion": null,
     "blood_oath": null

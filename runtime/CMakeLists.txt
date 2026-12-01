@@ -31,6 +31,8 @@ if(ERVROID_BUILD_TESTS)
   target_link_libraries(ervroid_tests PRIVATE ervroid_core)
   target_compile_definitions(ervroid_tests PRIVATE ERVROID_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
   add_test(NAME core COMMAND ervroid_tests)
+  add_executable(ervroid_scan_tests tests/test_scan.cpp dll/src/scan/scan.cpp)
+  add_test(NAME scan COMMAND ervroid_scan_tests)
 endif()
 
 if(ERVROID_BUILD_DLL)
