@@ -57,6 +57,10 @@ jobs:
           cmake -S runtime -B build/win -A x64 -DERVROID_BUILD_DLL=ON -DERVROID_BUILD_TESTS=ON
           cmake --build build/win --config Release
           build/win/Release/ervroid_tests.exe
+      - name: Launcher end-to-end test (fake game + fake Seamless Co-op + real mod DLL)
+        run: |
+          Copy-Item build/win/dll/Release/er_vroid.dll build/win/Release/
+          ./tests/launcher/run_launcher_test.ps1 -Build build/win/Release
       - name: FlverBuilder
         run: |
           git clone --depth 1 https://github.com/soulsmods/SoulsFormatsNEXT third_party/SoulsFormatsNEXT

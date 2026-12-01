@@ -23,6 +23,7 @@ Play Elden Ring as your own VRoid/VRM avatar.
 | Runtime core: retargeting, root motion, IK, spring bones, slots/tint/eyes (`runtime/core`) | Working. 64 unit checks, including an end-to-end run of a built avatar. |
 | Avatar builder: VRM 0.x/1.0 → rig, meshes, textures (`tools/build_avatar.py`) | Working on the test avatar. |
 | Game model writer: FLVER + TPF from a vanilla template (`tools/FlverBuilder`) | Compiles against SoulsFormatsNEXT; round-trip self-test passes. Not yet run on real game files. |
+| Launcher `ER-VRoid.exe` (`runtime/launcher`) | Builds. End-to-end test on Windows CI with a stand-in game and Seamless DLL. |
 | Mod DLL (`runtime/dll`) | Builds (MinGW/MSVC). **Not yet functional in game**: needs game-version memory locations (frame hook, pose, avatar model instance) filled into `runtime/data/offsets.json`. See [docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md). |
 
 Everything that could be verified without the game has been. The remaining work is reverse engineering
@@ -44,16 +45,27 @@ unless Seamless Co-op is loaded (see [Seamless Co-op](#seamless-co-op)).
    template.
 4. Open `Configurator/index.html`, drop your `.vrm` on it, configure, and press **Export mod package**.
 5. Drag the exported `*.ervroid.zip` onto `Install-Avatar.bat`.
-6. Launch with `er-vroid.me3` (needs [me3](https://me3.help)). It loads Seamless Co-op, then ER-VRoid.
-   Don't launch through Steam or `ersc_launcher.exe`: neither loads ER-VRoid. Mod Engine 2 users can use
-   `install/modengine2_config_snippet.toml` instead. **F9** toggles the avatar.
+6. Launch with **`ER-VRoid.exe`**. It starts the game without Easy Anti-Cheat and loads Seamless Co-op,
+   then ER-VRoid. Steam must be running. Don't launch through Steam's Play button or
+   `ersc_launcher.exe`: neither loads ER-VRoid. **F9** toggles the avatar.
+
+`ER-VRoid.exe` is our own launcher (`runtime/launcher/launcher.cpp`, about 200 lines, no third-party
+code). It only ever loads `SeamlessCoop\ersc.dll` and `mod\er_vroid.dll` from its own folder, and logs
+what it did to `launcher.log`. If the game isn't found automatically, set `"gameDir"` in
+`mod/settings.json`. me3 (`er-vroid.me3`) and Mod Engine 2 (`install/modengine2_config_snippet.toml`)
+still work as alternatives.
+
+**Known gap with ER-VRoid.exe:** me3 and Mod Engine 2 also make the game load files from `mod/`
+instead of its archives. The launcher doesn't do that yet, so the avatar's model file isn't picked up.
+Adding it to `er_vroid.dll` needs one more game hook (see
+[docs/REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md#7-loading-the-avatar-model-without-me3--mod-engine-2)).
 
 ## Seamless Co-op
 
 * **Why not `ersc_launcher.exe`?** It only starts `eldenring.exe` without anti-cheat and injects
-  `SeamlessCoop/ersc.dll`. It can't load other DLLs or serve the avatar's model file. me3 (or Mod
-  Engine 2) does what the launcher does, starting the game directly without Easy Anti-Cheat, and also
-  loads ER-VRoid and its files. Seamless Co-op is loaded first, so the game is the same Seamless instance.
+  `SeamlessCoop/ersc.dll`. It can't load other DLLs. `ER-VRoid.exe` does the same thing (game started
+  directly, `SteamAppId` set so Steam doesn't route it through the anti-cheat bootstrapper), then loads
+  Seamless Co-op first and ER-VRoid second, so the game is the same Seamless instance.
 * **Guard.** At start-up `er_vroid.dll` waits up to `seamlessWaitSeconds` for `ersc.dll` to appear in the
   game process. If it doesn't, ER-VRoid installs no hooks and writes no memory, and says why in
   `mod/er_vroid.log`. `requireSeamlessCoop: false` in `mod/settings.json` turns this off for purely
@@ -124,5 +136,6 @@ runtime/core/     portable C++: retarget, IK, spring bones, appearance  (+ tests
 runtime/dll/      Windows DLL: game bridge (offsets.json-driven), frame hook, mod loop
 runtime/data/     bone map, game space, material families, eye rules, offsets
 tools/            build_avatar.py, FlverBuilder (C#), palette generator, test VRM generator
-install/          me3 profile (Seamless Co-op + ER-VRoid), Mod Engine 2 snippet, installer scripts
+runtime/launcher/ ER-VRoid.exe: starts the game without anti-cheat, loads Seamless Co-op + ER-VRoid
+install/          me3 profile, Mod Engine 2 snippet, installer scripts
 ```

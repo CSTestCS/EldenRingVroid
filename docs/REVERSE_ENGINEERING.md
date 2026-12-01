@@ -77,6 +77,16 @@ Set `template.part`, run `FlverBuilder list-materials <part>`, and fill each fam
 `fallback`. Status-effect overlays come with the vanilla MATBIN, so check wet and blood on each family
 once.
 
+## 7. Loading the avatar model without me3 / Mod Engine 2
+
+`ER-VRoid.exe` loads the DLLs but, unlike me3/Mod Engine 2, doesn't redirect the game's file reads to
+`mod/`. The game reads parts from its encrypted `.bdt` archives through an internal virtual file system,
+so a Windows-level `CreateFileW` hook never sees `parts/...` paths. `er_vroid.dll` needs to hook the
+function that resolves a virtual path (for example `data0:/parts/xx.partsbnd.dcx`) to its archive
+entry. For paths that exist under `mod/`, it must return the loose file instead. This is the same thing
+the open-source Mod Engine 2 does (its `mod_loader` extension is a readable reference). Until this is in,
+use me3 or Mod Engine 2 when testing the model.
+
 ## Checklist for a game update
 
 1. Signatures in `globals` and `functions` still resolve (log).

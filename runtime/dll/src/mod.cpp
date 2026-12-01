@@ -163,7 +163,7 @@ void Mod::start(const std::wstring& modDir) {
         }
         if (!found) {
             log::error("Seamless Co-op (ersc.dll) is not loaded in this game process. ER-VRoid stays disabled. "
-                       "Launch with er-vroid.me3 (which loads Seamless Co-op first), or set requireSeamlessCoop "
+                       "Launch with ER-VRoid.exe (which loads Seamless Co-op first), or set requireSeamlessCoop "
                        "to false in settings.json for offline-only use.");
             return;
         }
