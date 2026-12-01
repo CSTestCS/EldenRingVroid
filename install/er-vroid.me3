@@ -1,0 +1,13 @@
+# me3 profile (https://me3.help). Double-click to launch Elden Ring with ER-VRoid,
+# or run: me3 launch --profile er-vroid.me3
+profileVersion = "v1"
+
+[[supports]]
+game = "eldenring"
+
+[[packages]]
+id = "er-vroid"
+path = "mod"
+
+[[natives]]
+path = "mod/er_vroid.dll"

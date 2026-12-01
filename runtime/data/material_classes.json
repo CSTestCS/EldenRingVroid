@@ -1,0 +1,82 @@
+{
+  "_note": "Material family -> material of the vanilla template part used by tools/FlverBuilder. The VRoid albedo texture is always kept; the template material supplies the MATBIN (surface response) and with it the engine's wet/blood/burn/frost/rot overlays. Set 'template' to an unpacked vanilla player part, run `FlverBuilder list-materials <template>` and put the index of the matching material in each family's 'templateMaterial'. Families left null use 'fallback'. inheritVariants are the families a slot-bound piece can switch to when it inherits the equipped item's material.",
+  "fallback": "cloth",
+  "inheritVariants": [
+    "cloth",
+    "leather",
+    "metal",
+    "chainmail",
+    "fur",
+    "wood"
+  ],
+  "classes": {
+    "skin": {
+      "templateMaterial": null,
+      "source": "player naked body part (bd_m_xxxx / am_m / lg_m 'bare' parts)",
+      "textures": [
+        "albedo",
+        "normal"
+      ]
+    },
+    "hair": {
+      "templateMaterial": null,
+      "source": "any player hair part (hr_a_xxxx)",
+      "alphaTest": true
+    },
+    "cloth": {
+      "templateMaterial": null,
+      "source": "a robe or cloth chest piece"
+    },
+    "leather": {
+      "templateMaterial": null,
+      "source": "a leather armor piece"
+    },
+    "metal": {
+      "templateMaterial": null,
+      "source": "a plate armor piece"
+    },
+    "chainmail": {
+      "templateMaterial": null,
+      "source": "a chainmail armor piece"
+    },
+    "fur": {
+      "templateMaterial": null,
+      "source": "a fur-trimmed armor piece"
+    },
+    "wood": {
+      "templateMaterial": null,
+      "source": "a wooden shield"
+    },
+    "glass": {
+      "templateMaterial": null,
+      "source": "a glintstone crown"
+    },
+    "eye_iris": {
+      "templateMaterial": null,
+      "source": "player face part eye material",
+      "emissive": true
+    },
+    "eye_white": {
+      "templateMaterial": null,
+      "source": "player face part eye material"
+    },
+    "eye_highlight": {
+      "templateMaterial": null,
+      "source": "player face part eye material",
+      "alphaBlend": true
+    },
+    "face_detail": {
+      "templateMaterial": null,
+      "source": "player face part (brows / lashes)",
+      "alphaTest": true
+    },
+    "unlit": {
+      "templateMaterial": null,
+      "source": "any unlit/emissive effect material"
+    }
+  },
+  "template": {
+    "part": null,
+    "_hint": "path to an unpacked vanilla player part (.partsbnd.dcx) whose materials cover skin/cloth/metal/... e.g. a body armor part; relative to the unpacked game folder"
+  }
+}

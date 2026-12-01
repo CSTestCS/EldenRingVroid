@@ -1,0 +1,80 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "9.0.x" }
+
+      - name: Runtime core tests
+        run: |
+          cmake -S runtime -B build/core -DERVROID_BUILD_DLL=OFF
+          cmake --build build/core -j
+      - name: Configurator build + browser test
+        working-directory: configurator
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          npm test
+      - name: Avatar builder on the fixture
+        run: |
+          pip install -r tools/requirements.txt
+          python tools/make_test_vrm.py tests/fixtures/avatar/avatar.vrm
+          cp configurator/test-output/avatar.avatar.json tests/fixtures/avatar/avatar.json
+          python tools/build_avatar.py tests/fixtures/avatar --out tests/fixtures/build
+          build/core/ervroid_tests
+      - name: FlverBuilder self-test
+        run: |
+          git clone --depth 1 https://github.com/soulsmods/SoulsFormatsNEXT third_party/SoulsFormatsNEXT
+          dotnet run --project tools/FlverBuilder -- selftest tests/fixtures/build runtime/data/material_classes.json
+
+  windows-release:
+    runs-on: windows-2022
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "9.0.x" }
+
+      - name: Mod DLL (MSVC)
+        run: |
+          cmake -S runtime -B build/win -A x64 -DERVROID_BUILD_DLL=ON -DERVROID_BUILD_TESTS=ON
+          cmake --build build/win --config Release
+          build/win/Release/ervroid_tests.exe
+      - name: FlverBuilder
+        run: |
+          git clone --depth 1 https://github.com/soulsmods/SoulsFormatsNEXT third_party/SoulsFormatsNEXT
+          dotnet publish tools/FlverBuilder -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o build/flverbuilder
+      - name: Avatar builder exe
+        run: |
+          pip install -r tools/requirements.txt pyinstaller==6.11.1
+          pyinstaller --onefile --name build_avatar --distpath build/pybuild tools/build_avatar.py
+      - name: texconv
+        run: Invoke-WebRequest -Uri "https://github.com/microsoft/DirectXTex/releases/download/oct2024/texconv.exe" -OutFile build/texconv.exe
+      - name: Configurator
+        working-directory: configurator
+        run: |
+          npm ci
+          npm run build
+      - name: Assemble
+        run: python tools/package_release.py --out build/ER-VRoid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ER-VRoid
+          path: build/ER-VRoid

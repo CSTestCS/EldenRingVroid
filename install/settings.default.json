@@ -1,0 +1,6 @@
+{
+  "_note": "ER-VRoid settings. 'avatar' is a folder name under mod/avatars/. toggleKey is a Windows virtual-key code (120 = F9).",
+  "avatar": "",
+  "enabled": true,
+  "toggleKey": 120
+}

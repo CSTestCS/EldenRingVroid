@@ -1,0 +1,14 @@
+{
+  "_note": "Eye effect rules. A rule is active when any listed SpEffect id is on the player or any named condition is reported by the game layer (runtime/dll/src/game_state.cpp). Highest priority wins. SpEffect ids differ between game patches; add the ones you want (find them with tools such as Smithbox / the CE table) - an empty list simply means 'condition only'.",
+  "conditions": {
+    "frenzied_flame": "Player has received the Flame of Frenzy (event flag in runtime/data/game_ids.json)",
+    "dragon_communion": "A Dragon Communion incantation is being cast or its buff is active",
+    "blood_oath": "Bloodboon / Mohg-related blood effects active",
+    "custom": "Any SpEffect id listed below"
+  },
+  "rules": [
+    { "name": "frenzied_flame",   "conditions": ["frenzied_flame"],   "spEffects": [], "color": "#ffd21a", "glow": true, "intensity": 1.0, "priority": 30 },
+    { "name": "dragon_communion", "conditions": ["dragon_communion"], "spEffects": [], "color": "#ff7a1a", "glow": true, "intensity": 1.2, "priority": 20 },
+    { "name": "blood_oath",       "conditions": ["blood_oath"],       "spEffects": [], "color": "#c0101a", "glow": true, "intensity": 0.8, "priority": 10 }
+  ]
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ER-VRoid Configurator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ER&#8209;VRoid <span>avatar configurator</span></h1>
+  <label class="file-btn">Open .vrm<input id="file" type="file" accept=".vrm,.glb,.json" multiple hidden></label>
+  <input id="avatar-name" placeholder="Avatar name" aria-label="Avatar name">
+  <button id="export-json" class="needs-model">Save profile</button>
+  <button id="export-zip" class="primary needs-model">Export mod package</button>
+</header>
+<main>
+  <section class="stage">
+    <canvas id="viewport"></canvas>
+    <div class="empty">Drop a <b>.vrm</b> file here (and optionally a saved <b>.avatar.json</b>)</div>
+    <div class="overlay needs-model">
+      <fieldset><legend>View</legend>
+        <label><input type="radio" name="view" value="game" checked> In-game materials</label>
+        <label><input type="radio" name="view" value="vroid"> Original VRoid</label>
+      </fieldset>
+      <fieldset><legend>Motion</legend>
+        <label><input type="radio" name="anim" value="idle" checked> Idle</label>
+        <label><input type="radio" name="anim" value="run"> Run</label>
+        <label><input type="radio" name="anim" value="roll"> Roll</label>
+        <label><input type="radio" name="anim" value="tpose"> Rest</label>
+      </fieldset>
+      <fieldset><legend>Effects</legend>
+        <label>Wet <input id="fx-wet" type="range" min="0" max="1" step="0.05" value="0"></label>
+        <label>Blood <input id="fx-blood" type="range" min="0" max="1" step="0.05" value="0"></label>
+        <label>Fire <input id="fx-fire" type="range" min="0" max="1" step="0.05" value="0"></label>
+      </fieldset>
+    </div>
+  </section>
+  <aside class="needs-model">
+    <nav class="tabs">
+      <button data-tab="tab-materials" class="active">Materials &amp; slots</button>
+      <button data-tab="tab-equip">Equipment preview</button>
+      <button data-tab="tab-eyes">Eyes</button>
+      <button data-tab="tab-body">Body &amp; physics</button>
+    </nav>
+    <div id="tab-materials" class="tab">
+      <div id="slot-summary"></div>
+      <input id="mat-filter" placeholder="Filter materials" aria-label="Filter materials">
+      <p class="hint">Bind clothing to an equipment slot to show it only while something is equipped there. Bound pieces keep their textures but take the equipped item's material type and main color.</p>
+      <div id="material-list"></div>
+    </div>
+    <div id="tab-equip" class="tab" hidden>
+      <p class="hint">Toggle slots to check which pieces appear. Item choices stand in for real gear; in game the material and color come from whatever you have equipped.</p>
+      <div class="row"><button id="equip-all">Equip all</button><button id="equip-none">Unequip all</button></div>
+      <div id="equip"></div>
+    </div>
+    <div id="tab-eyes" class="tab" hidden><div id="eyes"></div></div>
+    <div id="tab-body" class="tab" hidden><div id="body"></div></div>
+  </aside>
+</main>
+<footer id="status">No model loaded.</footer>
+<script src="app.js"></script>
+</body>
+</html>

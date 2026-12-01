@@ -1,0 +1,108 @@
+{
+  "schema": "er-vroid/avatar@1",
+  "name": "avatar",
+  "model": "avatar.vrm",
+  "vrmVersion": "1.0",
+  "height": {
+    "avatarMeters": 1.79,
+    "mode": "matchPlayer",
+    "manualMeters": 1.79
+  },
+  "materials": [
+    {
+      "name": "N00_000_00_Body_00_SKIN (Instance)",
+      "class": "skin",
+      "slot": "always",
+      "hideWhen": [],
+      "inheritEquipment": false,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_002_01_Tops_01_CLOTH (Instance)",
+      "class": "cloth",
+      "slot": "chest",
+      "hideWhen": [],
+      "inheritEquipment": true,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_003_01_Bottoms_01_CLOTH (Instance)",
+      "class": "cloth",
+      "slot": "legs",
+      "hideWhen": [],
+      "inheritEquipment": true,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_007_01_Shoes_01_CLOTH (Instance)",
+      "class": "cloth",
+      "slot": "legs",
+      "hideWhen": [],
+      "inheritEquipment": true,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_005_01_Accessory_Glove_01_CLOTH (Instance)",
+      "class": "cloth",
+      "slot": "arms",
+      "hideWhen": [],
+      "inheritEquipment": true,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_010_01_Accessory_Hat_01_CLOTH (Instance)",
+      "class": "cloth",
+      "slot": "head",
+      "hideWhen": [],
+      "inheritEquipment": true,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_000_Hair_00_HAIR (Instance)",
+      "class": "hair",
+      "slot": "always",
+      "hideWhen": [],
+      "inheritEquipment": false,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_000_00_EyeIris_00_EYE (Instance)",
+      "class": "eye_iris",
+      "slot": "always",
+      "hideWhen": [],
+      "inheritEquipment": false,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_000_00_EyeWhite_00_EYE (Instance)",
+      "class": "eye_white",
+      "slot": "always",
+      "hideWhen": [],
+      "inheritEquipment": false,
+      "tintStrength": 0.65
+    },
+    {
+      "name": "N00_000_00_FaceBrow_00_FACE (Instance)",
+      "class": "face_detail",
+      "slot": "always",
+      "hideWhen": [],
+      "inheritEquipment": false,
+      "tintStrength": 0.65
+    }
+  ],
+  "eyes": {
+    "recolor": true,
+    "glow": true,
+    "strength": 0.85
+  },
+  "springBones": {
+    "enabled": true,
+    "stiffnessScale": 1,
+    "gravityScale": 1,
+    "dragScale": 1
+  },
+  "ik": {
+    "hands": true,
+    "feet": true
+  }
+}

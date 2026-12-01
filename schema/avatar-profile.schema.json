@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "er-vroid/avatar@1",
+  "title": "ER-VRoid avatar profile",
+  "description": "Written by the configurator, read by tools/build_avatar.py and by the runtime DLL.",
+  "type": "object",
+  "required": ["schema", "name", "model", "materials"],
+  "properties": {
+    "schema": { "const": "er-vroid/avatar@1" },
+    "name": { "type": "string", "minLength": 1 },
+    "model": { "type": "string", "description": "Path of the .vrm file, relative to the profile." },
+    "vrmVersion": { "enum": ["0.x", "1.0"] },
+    "height": {
+      "type": "object",
+      "properties": {
+        "avatarMeters": { "type": "number", "exclusiveMinimum": 0, "description": "Measured standing height of the avatar (feet to top of head)." },
+        "mode": { "enum": ["matchPlayer", "manual"], "default": "matchPlayer" },
+        "manualMeters": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "class", "slot"],
+        "properties": {
+          "name": { "type": "string", "description": "glTF material name, without the ' (Outline)' suffix." },
+          "class": { "enum": ["skin", "hair", "cloth", "leather", "metal", "chainmail", "fur", "wood", "glass", "eye_iris", "eye_white", "eye_highlight", "face_detail", "unlit"] },
+          "slot": { "enum": ["always", "head", "chest", "arms", "legs", "never"] },
+          "hideWhen": { "type": "array", "items": { "enum": ["head", "chest", "arms", "legs"] }, "uniqueItems": true },
+          "inheritEquipment": { "type": "boolean", "default": true, "description": "Only for slot-bound materials: take the equipped item's material class and main color." },
+          "tintStrength": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.65 }
+        }
+      }
+    },
+    "eyes": {
+      "type": "object",
+      "properties": {
+        "recolor": { "type": "boolean", "default": true },
+        "glow": { "type": "boolean", "default": true },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.85 }
+      }
+    },
+    "springBones": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "stiffnessScale": { "type": "number", "minimum": 0, "default": 1 },
+        "gravityScale": { "type": "number", "minimum": 0, "default": 1 },
+        "dragScale": { "type": "number", "minimum": 0, "default": 1 }
+      }
+    },
+    "ik": {
+      "type": "object",
+      "properties": {
+        "hands": { "type": "boolean", "default": true },
+        "feet": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

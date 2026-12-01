@@ -1,0 +1,10 @@
+# For Mod Engine 2 users: merge into config_eldenring.toml (paths relative to the Mod Engine 2 folder,
+# assuming the ER-VRoid folder was copied next to it as "er-vroid").
+[modengine]
+external_dlls = ["er-vroid/mod/er_vroid.dll"]
+
+[extension.mod_loader]
+enabled = true
+mods = [
+    { enabled = true, name = "er-vroid", path = "er-vroid/mod" },
+]

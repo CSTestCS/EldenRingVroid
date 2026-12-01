@@ -1,0 +1,8 @@
+{
+  "_note": "How VRM model space (Y up, +Z forward, right-handed, meters) maps onto Elden Ring character model space. FromSoftware assets are left-handed; community tools convert by mirroring one axis. VERIFY against an in-game capture (docs/REVERSE_ENGINEERING.md, step 3) - if the avatar appears mirrored or facing backwards, flip mirrorX or set yawDegrees to 180 and rebuild. No DLL rebuild is needed.",
+  "mirrorX": true,
+  "yawDegrees": 0,
+  "unitScale": 1.0,
+  "forward": [0, 0, 1],
+  "up": [0, 1, 0]
+}

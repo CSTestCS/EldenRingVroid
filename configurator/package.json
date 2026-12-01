@@ -1,0 +1,20 @@
+{
+  "name": "er-vroid-configurator",
+  "version": "0.1.0",
+  "description": "Avatar configurator for ER-VRoid",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --loader:.json=json --outfile=dist/app.js && node -e \"for (const f of ['index.html','style.css']) require('fs').copyFileSync(f, 'dist/'+f)\"",
+    "test": "node test/run.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@pixiv/three-vrm": "3.6.0",
+    "fflate": "0.8.2",
+    "three": "0.170.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "esbuild": "0.24.0",
+    "playwright": "1.63.0"
+  }
+}

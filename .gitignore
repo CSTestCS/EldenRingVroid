@@ -1,0 +1,10 @@
+node_modules/
+configurator/dist/
+configurator/test-output/
+build/
+third_party/
+tests/fixtures/build/
+tools/FlverBuilder/bin/
+tools/FlverBuilder/obj/
+__pycache__/
+*.pyc

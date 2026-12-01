@@ -1,0 +1,54 @@
+{
+  "_note": "Game-version specific locations used by runtime/dll/src/er_bridge.cpp. Anything null is reported as NOT CONFIGURED in er_vroid.log and the dependent feature is skipped. How to find each value: docs/REVERSE_ENGINEERING.md. Offsets may be numbers or hex strings.",
+  "gameVersion": null,
+
+  "globals": {
+    "WorldChrMan":    { "pattern": "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0F 48 39 88", "rip": [3, 7], "_status": "community signature (CE tables); verify for your version" },
+    "CSEventFlagMan": { "pattern": null, "rip": [3, 7] }
+  },
+
+  "paths": {
+    "player":                { "from": "WorldChrMan", "offsets": null, "_what": "address of the PlayerIns* field (chain ends on the field, the bridge dereferences it)" },
+    "skeleton":              { "from": "character",   "offsets": null, "_what": "field holding the player's hkaSkeleton*" },
+    "pose":                  { "from": "character",   "offsets": null, "space": "model", "_what": "field holding the hkQsTransform* array of the animated pose (after animation + engine IK), model or local space" },
+    "position":              { "from": "character",   "offsets": null, "_what": "float4 world position (physics module)" },
+    "rotation":              { "from": "character",   "offsets": null, "_what": "float4 world orientation quaternion (physics module)" },
+    "equipment":             { "from": "character",   "offsets": null, "_what": "4 consecutive int32 EquipParamProtector ids: head, chest, arms, legs" },
+    "spEffectList":          { "from": "character",   "offsets": null, "_what": "field holding the first node of the active SpEffect list" },
+    "avatarModel":           { "from": "character",   "offsets": null, "_what": "field holding the model instance of the avatar FLVER (see docs: how the avatar model is loaded)" },
+    "vanillaPartsDrawFlags": { "from": "character",   "offsets": null, "_what": "6 bytes controlling face/head/body/arms/legs/hair part drawing" }
+  },
+
+  "havok": {
+    "_status": "public Havok x64 layout: hkReferencedObject(0x10) + name(0x8) + hkArray<int16> parents + hkArray<hkaBone> bones + hkArray<hkQsTransform> referencePose",
+    "skeletonParentIndices": "0x18",
+    "skeletonBones": "0x28",
+    "skeletonReferencePose": "0x38",
+    "boneStride": "0x10"
+  },
+
+  "spEffectNode": { "id": null, "next": null },
+
+  "avatarModelLayout": {
+    "boneMatrices": null,
+    "boneMatrixStride": 64,
+    "meshArray": null,
+    "meshStride": null,
+    "meshVisibleByte": null,
+    "meshDiffuseMultiplier": null,
+    "meshEmissive": null,
+    "vanillaHiddenValue": 0
+  },
+
+  "functions": {
+    "frameHook":    { "pattern": null, "adjust": 0, "_what": "a function called once per frame after the player's animation/IK update and before the skinning upload" },
+    "getEventFlag": { "pattern": null, "adjust": 0, "_what": "bool CSEventFlagMan::GetEventFlag(CSEventFlagMan*, uint32 flag)" }
+  },
+
+  "conditionFlags": {
+    "_note": "condition name (used by eye_effects.json) -> event flag id",
+    "frenzied_flame": null,
+    "dragon_communion": null,
+    "blood_oath": null
+  }
+}
